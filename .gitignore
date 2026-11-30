@@ -8,11 +8,22 @@ __pycache__/
 venv/
 env/
 
-# Build & packaging artifacts
+# Python build & packaging artifacts
 build/
 dist/
 *.egg-info/
 *.spec
+
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.apk
+*.aab
+*.jks
+*.keystore
 
 # Local config, logs & secrets (never commit API keys)
 .env

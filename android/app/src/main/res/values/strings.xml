@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">eaTranslate</string>
+    <string name="process_text_label">eaTranslate</string>
+    <string name="tile_label">eaTranslate</string>
+    <string name="accessibility_service_description">Allows eaTranslate to translate full screen text or currently highlighted text when you tap the floating bubble, navigation accessibility button, or assist gesture. Nothing is captured unless you trigger it.</string>
+</resources>
