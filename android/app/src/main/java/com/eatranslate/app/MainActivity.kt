@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -121,8 +123,31 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainAppScaffold(cfg: AppConfig) {
-    // Open Settings tab first when API key is missing; otherwise Quick Translate
-    var selectedTab by remember { mutableIntStateOf(if (cfg.apiKey.isBlank()) 2 else 0) }
+    val context = LocalContext.current
+    val app = EaTranslateApplication.instance
+
+    // Open Settings tab first only if neither user key nor built-in key is available
+    var selectedTab by remember { mutableIntStateOf(if (cfg.effectiveApiKey.isBlank()) 2 else 0) }
+    var showGuideDialog by remember { mutableStateOf(!cfg.onboardingSeen) }
+
+    if (showGuideDialog) {
+        FirstLaunchGuideDialog(
+            usingBuiltInKey = cfg.hasBuiltInKey,
+            onOpenAppInfo = {
+                val intent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${context.packageName}"),
+                )
+                context.startActivity(intent)
+            },
+            onDismiss = {
+                showGuideDialog = false
+                if (!cfg.onboardingSeen) {
+                    app.configRepo.update { it.copy(onboardingSeen = true) }
+                }
+            },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -135,6 +160,15 @@ private fun MainAppScaffold(cfg: AppConfig) {
                             text = "v${AppConfig.APP_VERSION}",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showGuideDialog = true }) {
+                        Icon(
+                            Icons.Rounded.Info,
+                            contentDescription = "Setup Guide",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
@@ -181,6 +215,103 @@ private fun MainAppScaffold(cfg: AppConfig) {
 }
 
 @Composable
+private fun FirstLaunchGuideDialog(
+    usingBuiltInKey: Boolean,
+    onOpenAppInfo: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Welcome to ${AppConfig.APP_NAME}",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (usingBuiltInKey) {
+                    Surface(
+                        color = Color(0x2222C55E),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "✓ Ready to use immediately — no API key needed! (You can also add your own Gemini key in Settings anytime.)",
+                            fontSize = 12.sp,
+                            color = Color(0xFF22C55E),
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+                }
+
+                Text(
+                    text = "1. Translate Selected Text (No setup needed)",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                )
+                Text(
+                    text = "Highlight any sentence in any app, then tap \"eaTranslate\" in the Copy / Share menu.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Text(
+                    text = "2. Translate Full Screen & Floating Bubble",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                )
+                Text(
+                    text = "Go to Settings → turn on Floating Bubble and Accessibility Service.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(
+                            text = "Android 13–15: Seeing \"Restricted setting\" / \"Access denied\"?",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Android blocks Overlay & Accessibility by default for apps installed outside Google Play:\n" +
+                                "• First, tap Enable once in Settings so Android unlocks the menu.\n" +
+                                "• Tap \"Open App Info\" below (or Phone Settings → Apps → eaTranslate).\n" +
+                                "• Tap ⋮ (top-right corner) → \"Allow restricted settings\".\n" +
+                                "• Return to eaTranslate and turn both switches ON!",
+                            fontSize = 11.5.sp,
+                            lineHeight = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onOpenAppInfo) {
+                Text("Open App Info", fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Got It", fontWeight = FontWeight.Bold)
+            }
+        },
+    )
+}
+
+@Composable
 private fun QuickTranslateTab(cfg: AppConfig, onGoSettings: () -> Unit) {
     val context = LocalContext.current
     val app = EaTranslateApplication.instance
@@ -202,7 +333,7 @@ private fun QuickTranslateTab(cfg: AppConfig, onGoSettings: () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (cfg.apiKey.isBlank()) {
+        if (cfg.effectiveApiKey.isBlank()) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 shape = RoundedCornerShape(12.dp),
@@ -273,7 +404,7 @@ private fun QuickTranslateTab(cfg: AppConfig, onGoSettings: () -> Unit) {
                 onClick = {
                     val trimmed = inputText.trim()
                     if (trimmed.isEmpty()) return@Button
-                    if (cfg.apiKey.isBlank()) {
+                    if (cfg.effectiveApiKey.isBlank()) {
                         onGoSettings()
                         return@Button
                     }
@@ -745,17 +876,28 @@ private fun SettingsTab(cfg: AppConfig) {
         }
 
         // ------------------------------------------------------------------
-        // 2. Gemini API (Bring Your Own Key)
+        // 2. Gemini API
         // ------------------------------------------------------------------
-        SectionCard(title = "Gemini API (Bring Your Own Key)") {
+        SectionCard(
+            title = if (cfg.hasBuiltInKey) "Gemini API (Built-in Ready · Optional BYOK)" else "Gemini API (Bring Your Own Key)",
+        ) {
+            if (cfg.usingBuiltInKey) {
+                Text(
+                    text = "✓ Using built-in shared API key — ready to use! Enter your own key below only if you want a private quota.",
+                    fontSize = 11.5.sp,
+                    color = Color(0xFF22C55E),
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+
             OutlinedTextField(
                 value = apiKey,
                 onValueChange = {
                     apiKey = it
                     app.configRepo.update { c -> c.copy(apiKey = it.trim()) }
                 },
-                label = { Text("Gemini API Key") },
-                placeholder = { Text("AIza...") },
+                label = { Text(if (cfg.hasBuiltInKey) "Custom Gemini API Key (Optional)" else "Gemini API Key") },
+                placeholder = { Text(if (cfg.hasBuiltInKey) "Leave empty to use built-in key" else "AIza...") },
                 singleLine = true,
                 visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
@@ -790,7 +932,8 @@ private fun SettingsTab(cfg: AppConfig) {
 
                 OutlinedButton(
                     onClick = {
-                        if (apiKey.isBlank()) {
+                        val effectiveKey = apiKey.trim().ifBlank { cfg.effectiveApiKey }
+                        if (effectiveKey.isBlank()) {
                             apiStatus = "Enter your Gemini API key first."
                             apiStatusError = true
                             return@OutlinedButton
@@ -800,7 +943,7 @@ private fun SettingsTab(cfg: AppConfig) {
                             apiStatus = "Loading available models..."
                             apiStatusError = false
                             try {
-                                val loaded = app.geminiClient.listAvailableModels(apiKey)
+                                val loaded = app.geminiClient.listAvailableModels(effectiveKey)
                                 if (loaded.isNotEmpty()) {
                                     availableModels = loaded
                                     apiStatus = "✓ Loaded ${loaded.size} active models. Flash-Lite models are fastest."
@@ -824,7 +967,8 @@ private fun SettingsTab(cfg: AppConfig) {
 
                 Button(
                     onClick = {
-                        if (apiKey.isBlank()) {
+                        val testCfg = cfg.copy(apiKey = apiKey.trim(), model = model)
+                        if (testCfg.effectiveApiKey.isBlank()) {
                             apiStatus = "Enter your Gemini API key first."
                             apiStatusError = true
                             return@Button
@@ -838,7 +982,7 @@ private fun SettingsTab(cfg: AppConfig) {
                             try {
                                 app.geminiClient.streamTranslate(
                                     text = "Hola, ¿cómo estás hoy?",
-                                    cfg = cfg.copy(apiKey = apiKey.trim(), model = model),
+                                    cfg = testCfg,
                                     allowAutoSwap = false,
                                     useCache = false,
                                 ).collect { acc.append(it) }

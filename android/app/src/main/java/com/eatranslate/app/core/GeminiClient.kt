@@ -134,7 +134,7 @@ class GeminiClient {
         allowAutoSwap: Boolean = true,
         useCache: Boolean = true,
     ): Flow<String> = flow {
-        val apiKey = cfg.apiKey.trim()
+        val apiKey = cfg.effectiveApiKey
         if (apiKey.isEmpty()) {
             throw IllegalStateException("Gemini API key is not configured. Please enter your API key in Settings.")
         }
@@ -245,7 +245,7 @@ class GeminiClient {
         styleOverride: String? = null,
     ): Map<Int, String> = withContext(Dispatchers.IO) {
         if (blocks.isEmpty()) return@withContext emptyMap()
-        val apiKey = cfg.apiKey.trim()
+        val apiKey = cfg.effectiveApiKey
         if (apiKey.isEmpty()) {
             throw IllegalStateException("Gemini API key is not configured. Please enter your API key in Settings.")
         }

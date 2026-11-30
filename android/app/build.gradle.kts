@@ -8,12 +8,18 @@ android {
     namespace = "com.eatranslate.app"
     compileSdk = 35
 
+    val defaultApiKey = (System.getenv("DEFAULT_GEMINI_API_KEY") ?: "")
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+
     defaultConfig {
         applicationId = "com.eatranslate.app"
         minSdk = 29
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+
+        buildConfigField("String", "DEFAULT_API_KEY", "\"$defaultApiKey\"")
 
         ndk {
             // Ship real phone ABIs only (keeps APK smaller by excluding x86 emulator binaries)

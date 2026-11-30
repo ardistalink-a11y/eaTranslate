@@ -1,6 +1,7 @@
 package com.eatranslate.app.data
 
 import android.content.Context
+import com.eatranslate.app.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,7 +30,18 @@ data class AppConfig(
     val themeMode: String = "System",
     val fullScreenMode: String = "overlay", // "overlay" or "card"
     val bubbleEnabled: Boolean = false,
+    val onboardingSeen: Boolean = false,
 ) {
+    /** User's own API key if entered, otherwise falls back to optional build-time default key. */
+    val effectiveApiKey: String
+        get() = apiKey.trim().ifBlank { BuildConfig.DEFAULT_API_KEY.trim() }
+
+    val hasBuiltInKey: Boolean
+        get() = BuildConfig.DEFAULT_API_KEY.isNotBlank()
+
+    val usingBuiltInKey: Boolean
+        get() = apiKey.isBlank() && hasBuiltInKey
+
     companion object {
         const val APP_NAME = "eaTranslate"
         const val APP_VERSION = "1.0.0"
@@ -169,6 +181,7 @@ class ConfigRepository(context: Context) {
         themeMode = prefs.getString("theme_mode", "System") ?: "System",
         fullScreenMode = prefs.getString("fullscreen_mode", "overlay") ?: "overlay",
         bubbleEnabled = prefs.getBoolean("bubble_enabled", false),
+        onboardingSeen = prefs.getBoolean("onboarding_seen", false),
     )
 
     fun update(transform: (AppConfig) -> AppConfig) {
@@ -188,6 +201,7 @@ class ConfigRepository(context: Context) {
             .putString("theme_mode", cfg.themeMode)
             .putString("fullscreen_mode", cfg.fullScreenMode)
             .putBoolean("bubble_enabled", cfg.bubbleEnabled)
+            .putBoolean("onboarding_seen", cfg.onboardingSeen)
             .apply()
         _config.value = cfg
     }

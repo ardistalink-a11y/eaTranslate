@@ -44,7 +44,7 @@ object ScreenTranslatorCoordinator {
 
         val app = EaTranslateApplication.instance
         val cfg = app.configRepo.current
-        if (cfg.apiKey.isBlank()) {
+        if (cfg.effectiveApiKey.isBlank()) {
             showToast(context, "Please enter your Gemini API key in eaTranslate Settings first.")
             openMainApp(context)
             return

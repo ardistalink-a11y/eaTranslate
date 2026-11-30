@@ -216,7 +216,7 @@ private fun FloatingPopupScreen(
             return@LaunchedEffect
         }
 
-        if (cfg.apiKey.isBlank()) {
+        if (cfg.effectiveApiKey.isBlank()) {
             output = "Gemini API key is not configured yet.\nTap Settings below to add your free Gemini API key."
             statusText = "API key required"
             isError = true
@@ -519,7 +519,7 @@ private fun FloatingPopupScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (cfg.apiKey.isBlank()) {
+                    if (cfg.effectiveApiKey.isBlank()) {
                         Button(
                             onClick = onOpenSettings,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
