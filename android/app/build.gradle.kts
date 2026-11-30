@@ -15,8 +15,27 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
+        ndk {
+            // Ship real phone ABIs only (keeps APK smaller by excluding x86 emulator binaries)
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+    val hasReleaseKeystore = !keystorePath.isNullOrBlank() && file(keystorePath).exists()
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: ""
+            }
         }
     }
 
@@ -27,9 +46,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Sign release APK with debug key by default when no custom keystore is configured
-            // so GitHub Actions produces a directly installable APK out of the box.
-            signingConfig = signingConfigs.getByName("debug")
+            // Uses permanent Release Keystore when GitHub Secrets are configured;
+            // falls back to debug signing for local/fork test builds.
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
             applicationIdSuffix = ""

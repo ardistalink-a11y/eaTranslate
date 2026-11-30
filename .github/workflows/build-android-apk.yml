@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build & Release eaTranslate
 
 on:
   push:
@@ -14,12 +14,23 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
+  build-release:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="1.0.0"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Building eaTranslate v${VERSION}"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -33,26 +44,79 @@ jobs:
           gradle-version: '8.11.1'
           gradle-home-cache-cleanup: true
 
-      - name: Build installable APK (Release)
+      - name: Decode Release Keystore (if configured in GitHub Secrets)
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/eatranslate-release.jks"
+            echo "keystore_path=$RUNNER_TEMP/eatranslate-release.jks" >> "$GITHUB_OUTPUT"
+            echo "Using permanent Release Keystore."
+          else
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+            echo "No ANDROID_KEYSTORE_BASE64 secret found; falling back to debug signing."
+          fi
+
+      - name: Build Android APK (Release)
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle assembleRelease --stacktrace --no-daemon
 
-      - name: Prepare clean APK filename
-        run: |
-          mkdir -p apk-out
-          cp android/app/build/outputs/apk/release/app-release.apk apk-out/eaTranslate-android-v1.0.0.apk
-          ls -lh apk-out/
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/eatranslate-release.jks"
 
-      - name: Upload APK artifact
+      - name: Package Android APK, SHA-256 & Windows Portable ZIP
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          mkdir -p release-out
+          APK_NAME="eaTranslate-android-v${VER}.apk"
+          WIN_ZIP="eaTranslate-windows-v${VER}.zip"
+
+          cp android/app/build/outputs/apk/release/app-release.apk "release-out/${APK_NAME}"
+          (cd release-out && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
+
+          zip -r "release-out/${WIN_ZIP}" \
+            ea_translate.py \
+            eaTranslate.vbs \
+            run_silent.bat \
+            requirements.txt \
+            LICENSE \
+            README.md \
+            core/ \
+            ui/ \
+            -x "*/__pycache__/*" "*.pyc"
+
+          ls -lh release-out/
+
+      - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: eaTranslate-android-apk
-          path: apk-out/eaTranslate-android-v1.0.0.apk
+          path: |
+            release-out/eaTranslate-android-v*.apk
+            release-out/eaTranslate-android-v*.apk.sha256
           retention-days: 90
 
-      - name: Attach APK to GitHub Release (on version tags)
+      - name: Upload Windows Portable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eaTranslate-windows-zip
+          path: release-out/eaTranslate-windows-v*.zip
+          retention-days: 90
+
+      - name: Publish GitHub Release (on version tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: apk-out/eaTranslate-android-v1.0.0.apk
+          name: eaTranslate v${{ steps.ver.outputs.version }}
+          files: |
+            release-out/eaTranslate-android-v*.apk
+            release-out/eaTranslate-android-v*.apk.sha256
+            release-out/eaTranslate-windows-v*.zip
           generate_release_notes: true

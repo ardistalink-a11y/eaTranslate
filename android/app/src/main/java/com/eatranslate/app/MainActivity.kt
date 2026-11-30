@@ -595,14 +595,19 @@ private fun SettingsTab(cfg: AppConfig) {
                             if (!Settings.canDrawOverlays(context)) {
                                 Toast.makeText(
                                     context,
-                                    "Allow 'Display over other apps' for eaTranslate, then toggle on.",
+                                    "Allow 'Display over other apps' for eaTranslate. If blocked, use Open App Info below.",
                                     Toast.LENGTH_LONG,
                                 ).show()
-                                val intent = Intent(
-                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    Uri.parse("package:${context.packageName}"),
-                                )
-                                context.startActivity(intent)
+                                try {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            Uri.parse("package:${context.packageName}"),
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                                }
                             } else {
                                 app.configRepo.update { it.copy(bubbleEnabled = true) }
                                 OverlayBubbleService.start(context)
@@ -686,9 +691,54 @@ private fun SettingsTab(cfg: AppConfig) {
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline)
 
+            // Android 13-15 Restricted Settings helper (shown when Overlay or Accessibility is not yet active)
+            if (!hasOverlayPerm || !accessibilityActive) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "Seeing \"Restricted setting\" / \"Access denied\"? (Android 13–15)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Android blocks Overlay & Accessibility by default for apps installed outside Google Play:\n" +
+                                "1. First try tapping Enable above once so Android unlocks the option.\n" +
+                                "2. Tap \"Open App Info\" below → tap ⋮ (top-right) → \"Allow restricted settings\".\n" +
+                                "3. Come back here and turn on Floating Bubble & Accessibility.",
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                val intent = Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                                context.startActivity(intent)
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text("Open App Info", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
             // Built-in Text Selection Menu note
             Text(
-                text = "✓ Text Selection Popup is always active: highlight any sentence in any app and tap \"eaTranslate\" in the Copy/Share toolbar.",
+                text = "✓ Text Selection Popup needs NO extra permissions: highlight any sentence in any app and tap \"eaTranslate\" in the Copy/Share toolbar.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.primary,
             )

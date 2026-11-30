@@ -63,19 +63,27 @@
   3. **Navigation Bar Accessibility Button** — native shortcut right on your Android navigation bar (`flagRequestAccessibilityButton`).
   4. **Assist Gesture (Long-Press Home) & Quick Settings Tile** — optional Digital Assistant trigger + notification shade toggle.
 
-### How to Get the Android `.apk` (Automated via GitHub Actions)
-This repository includes `.github/workflows/build-android-apk.yml` so you **do not need Android Studio installed** to compile the APK:
-1. Push this repository to GitHub (or open the **Actions** tab → **Build Android APK** → **Run workflow**).
-2. Wait ~2–3 minutes for the build to finish.
-3. Download **`eaTranslate-android-apk`** from the workflow run's **Artifacts** (or from **Releases** when pushing a `v*` tag).
-4. Transfer `eaTranslate-android-v1.0.0.apk` to your Android phone (Android 10+) and install it.
+### How to Get the Android `.apk`
+- **From Releases (Recommended for users):** Download `eaTranslate-android-v1.0.0.apk` (and optional `.sha256` checksum) from the [Releases](https://github.com/ardistalink-a11y/eaTranslate/releases) page.
+- **From GitHub Actions (Latest build):** Open the **Actions** tab → **Build & Release eaTranslate** → download **`eaTranslate-android-apk`** from **Artifacts**.
+- *(Maintainers)* See [docs/RELEASE_SIGNING.md](docs/RELEASE_SIGNING.md) to configure a permanent Android release keystore via GitHub Secrets.
+
+### Installing & Fixing "Restricted Setting / Access Denied" (Android 13–15)
+Because **eaTranslate** is open-source and distributed outside Google Play Store:
+1. **Google Play Protect prompt during install:** Tap **More details → Install anyway**. *(All source code is open in this repo and every APK ships with a `.sha256` checksum from GitHub Actions.)*
+2. **Unlocking "Restricted setting / Access denied" (Android 13, 14 & 15):**
+   Android locks *Display over other apps* and *Accessibility* by default for sideloaded APKs. To unlock them cleanly:
+   - Open **eaTranslate → Settings** and try tapping **Enable** on Accessibility or Floating Bubble once *(Android requires one attempt before showing the unlock option)*.
+   - Tap **"Open App Info"** inside eaTranslate *(or go to Android Settings → Apps → eaTranslate)*.
+   - Tap the **⋮ menu** in the top-right corner → **"Allow restricted settings"** *(enter your PIN/fingerprint)*.
+   - Return to **eaTranslate → Settings** — you can now enable **Floating Bubble** and **Accessibility Service** normally!
 
 ### First-Time Setup on Android
 1. Open **eaTranslate** → **Settings** → paste your free **Gemini API Key** → tap **Test** (confirm `< 1s` response with `gemini-3.5-flash-lite`).
-2. **Selected-Text Popup** works immediately: highlight text in any app and tap **`eaTranslate`**.
+2. **Selected-Text Popup** works immediately with **zero extra permissions**: highlight any text in any app and tap **`eaTranslate`**.
 3. For **1-Tap Full-Screen Translate & Floating Bubble**:
-   - Toggle **Floating Bubble (T)** on (grant *Display over other apps*).
-   - Tap **Enable** on **Screen Translate & Nav Button** (enable *eaTranslate* in Android Accessibility Settings).
+   - Unlock restricted settings above (Android 13–15).
+   - Toggle **Floating Bubble (T)** on and enable **eaTranslate** in Android Accessibility Settings.
    - *(Optional)* Set *eaTranslate* as your Digital Assistant app for long-press Home triggering, or add the **eaTranslate** Quick Settings Tile.
 
 ---
