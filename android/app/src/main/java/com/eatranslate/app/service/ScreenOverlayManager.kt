@@ -152,7 +152,8 @@ object ScreenOverlayManager {
                 val blockViews = mutableListOf<View>()
 
                 for (block in blocks) {
-                    val tr = block.translated.ifBlank { continue }
+                    val tr = block.translated.trim()
+                    if (tr.isEmpty()) continue
                     val rect = block.bounds
                     val padH = (6 * density).toInt()
                     val padV = (3 * density).toInt()
