@@ -112,7 +112,7 @@ object ScreenTranslatorCoordinator {
 
             ScreenOverlayManager.showLoading(context, useAccessibilityLayer, "Scanning screen text...")
             try {
-                val ocrBlocks = app.ocrEngine.recognize(bitmap, cfg.ocrScript)
+                val ocrBlocks = app.ocrEngine.recognize(bitmap, cfg.ocrScript, context)
                 bitmap.recycle()
 
                 if (ocrBlocks.isEmpty()) {
